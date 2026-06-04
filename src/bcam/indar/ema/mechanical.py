@@ -1674,17 +1674,16 @@ class ComplexModes:
     We use a loss-function based on the Hilbert--Schmidt norm
 
     .. math::
-        L(\varphi) = \sum_{i,j}\sum_{k=0}^{N-1} (N - k)\Big\lvert \im\Big(\sum_l(A^l_{ij}-\varphi_{il} \varphi_{jl})\lambda_l^\nu s_l^k\Big) \Big\rvert^2,
+        L(\varphi) = \sum_{i=0}^{n_\mathrm{out}-1}\sum_{j=0}^{n_\mathrm{in}-1}\sum_{k=0}^{N-1} (N - k)\Big\lvert \im\Big(\sum_l(A^l_{ij}-\varphi_{il} \varphi_{jl})\lambda_l^\nu s_l^k\Big) \Big\rvert^2,
 
     subject to the constraints
 
     .. math::
         \begin{split}
-        \im(\sum_l \varphi_{il} \varphi_{jl}) = 0,
-        \quad\text{for each } i = 0, \ldots, n_\mathrm{out}-1 \text{ and } j = 0, \ldots, n_\mathrm{in}-1, \\
-        \im(\sum_l \lambda_l\varphi_{il} \varphi_{jl}) > 0, \text{ and }
+        \im(\sum_l \varphi_{il} \varphi_{jl}) = 0, \quad
+        \im(\sum_l \lambda_l\varphi_{il} \varphi_{jl}) > 0, \text{ and} \\
         -\im(\sum_l \lambda_l^2\varphi_{il} \varphi_{jl}) > 0
-        \text{ for } i, j = 0, \ldots, n_\mathrm{in}-1.
+        \text{ for } i, j = 0, \ldots, n_\mathrm{out}-1.
         \end{split}
 
     Here, :math:`N` is the number of time samples,
