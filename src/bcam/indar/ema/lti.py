@@ -306,12 +306,12 @@ class LTIKernel(BaseEstimator, RegressorMixin):
         Parameters
         ----------
 
-        X : array-like of shape (n_repetitions, n_time_samples)
+        X : array-like of shape (n_time_samples,) or (n_repetitions, n_time_samples)
             Input data.
 
         Returns
         -------
-        y_pred : np.ndarray of shape (n_repetitions, n_time_samples)
+        y_pred : np.ndarray of shape (n_time_samples,) or (n_repetitions, n_time_samples)
             Predicted response data.
         '''
         # Check if fitted.
@@ -320,13 +320,15 @@ class LTIKernel(BaseEstimator, RegressorMixin):
 
         # Validate inputs.
         X = np.asarray(X)
-        if X.ndim != 2:
-            raise ValueError("Input X must be a 2D array.")
-        if X.shape[0] > self.kernel_.shape[0]:
+        if X.ndim > 2:
+            raise ValueError("Input X must be a 1 or 2D array.")
+        if X.shape[-1] > self.kernel_.shape[0]:
             raise ValueError("Input X is longer than the fitted kernel.")
 
+        if X.ndim == 2:
+            kernel = self.kernel_[np.newaxis, :]
         return self.dt*scipy.signal.fftconvolve(
-            X, self.kernel_[np.newaxis, :], mode='full', axes=1)[:, :X.shape[1]]
+            X, kernel, mode='full', axes=-1)[..., :X.shape[-1]]
 
     def score(self, X: ArrayLike, y: ArrayLike) -> float:
         '''
