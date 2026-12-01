@@ -15,7 +15,7 @@ dde
 from . import core
 from .core import *
 
-__version__ = '1.0.4'
+__version__ = '1.1.0'
 
 submodules = {
     'dde',
