@@ -411,3 +411,104 @@ class TestAmplitudes:
         assert np.allclose(mech_amps_fit, m_amps, atol=0.)
         assert np.allclose(amps_fit.cx, c_amps, atol=0.)
         assert np.allclose(amps_fit.real, r_amps, atol=0.)
+
+
+class TestSystemToModal:
+    r'''
+    Tests for system_to_modal / modal_to_system.
+
+    The mode shapes of a mechanical system with symmetric damping must satisfy
+    the following conditions (in mass normalization):
+
+    1. Compatibility:  im(Psi (1/im Lambda) Psi^T) = 0
+    2. Mass positivity: im(Psi (Lambda/im Lambda) Psi^T) > 0
+    3. Damping positivity: -im(Psi (Lambda^2/im Lambda) Psi^T) > 0
+
+    For reduced normalization Phi = Psi diag(1/sqrt(im Lambda)):
+    1. im(Phi Phi^T) = 0
+    2. im(Phi Lambda Phi^T) > 0
+    3. -im(Phi Lambda^2 Phi^T) > 0
+    '''
+
+    @pytest.fixture(scope='class')
+    def system(self):
+        rng = np.random.default_rng(2026)
+        dof = 4
+        mechanical_sys, _ = randomSystem(
+            masses=rng.uniform(0.1, 1., dof),
+            dampings=rng.uniform(0.01, 0.05, dof),
+            roots=rng.uniform(2*np.pi, 2*np.pi*20, dof),
+            damping_type='nop',
+            seed=2026,
+        )
+        return mechanical_sys['mass'], mechanical_sys['damping'], mechanical_sys['stiffness']
+
+    def test_d_diagonal(self, system):
+        '''Psi^T (M Lambda^2 - K) Psi is diagonal by QEP orthogonality.'''
+        M, C, K = system
+        mode_shapes, Z = mechanical.system_to_modal(M, C, K, normalization='reduced')
+        d = (mode_shapes * Z[np.newaxis, :]).T @ M @ (mode_shapes * Z[np.newaxis, :])
+        d -= mode_shapes.T @ K @ mode_shapes
+        off_diag = d - np.diag(np.diag(d))
+        assert np.allclose(off_diag, 0, atol=1e-8)
+
+    def test_reduced_compatibility(self, system):
+        '''im(Phi Phi^T) = 0 for reduced normalization.'''
+        M, C, K = system
+        mode_shapes, _ = mechanical.system_to_modal(M, C, K, normalization='reduced')
+        assert np.allclose(np.imag(mode_shapes @ mode_shapes.T), 0, atol=1e-8)
+
+    def test_reduced_mass_positivity(self, system):
+        '''im(Phi Lambda Phi^T) > 0 for reduced normalization.'''
+        M, C, K = system
+        mode_shapes, Z = mechanical.system_to_modal(M, C, K, normalization='reduced')
+        mat = np.imag((mode_shapes * Z[np.newaxis, :]) @ mode_shapes.T)
+        scipy.linalg.cholesky(mat, lower=False)
+
+    def test_reduced_damping_positivity(self, system):
+        '''-im(Phi Lambda^2 Phi^T) > 0 for reduced normalization.'''
+        M, C, K = system
+        mode_shapes, Z = mechanical.system_to_modal(M, C, K, normalization='reduced')
+        mat = -np.imag((mode_shapes * Z[np.newaxis, :]**2) @ mode_shapes.T)
+        scipy.linalg.cholesky(mat, lower=False)
+
+    def test_mass_normalization_compatibility(self, system):
+        '''im(Psi (1/im Lambda) Psi^T) = 0 for mass normalization.'''
+        M, C, K = system
+        mode_shapes, Z = mechanical.system_to_modal(M, C, K, normalization='mass')
+        mat = np.imag((mode_shapes / np.imag(Z)[np.newaxis, :]) @ mode_shapes.T)
+        assert np.allclose(mat, 0, atol=1e-8)
+
+    def test_mass_normalization_mass_inv(self, system):
+        '''im(Psi (Lambda/im Lambda) Psi^T) = M^{-1} for mass normalization.'''
+        M, C, K = system
+        mode_shapes, Z = mechanical.system_to_modal(M, C, K, normalization='mass')
+        M_inv_rec = np.imag((mode_shapes * (Z / np.imag(Z))[np.newaxis, :]) @ mode_shapes.T)
+        assert np.allclose(M_inv_rec, np.linalg.inv(M), atol=1e-8)
+
+    def test_round_trip_reduced(self, system):
+        '''system_to_modal (reduced norm) -> modal_to_system recovers M, C, K.'''
+        M, C, K = system
+        mode_shapes, Z = mechanical.system_to_modal(M, C, K, normalization='reduced')
+        Mr, Cr, Kr = mechanical.modal_to_system(mode_shapes, Z, normalization='reduced')
+        assert np.allclose(M, Mr, atol=1e-8)
+        assert np.allclose(C, Cr, atol=1e-8)
+        assert np.allclose(K, Kr, atol=1e-8)
+
+    def test_round_trip_mass(self, system):
+        '''system_to_modal (mass norm) -> modal_to_system recovers M, C, K.'''
+        M, C, K = system
+        mode_shapes, Z = mechanical.system_to_modal(M, C, K, normalization='mass')
+        Mr, Cr, Kr = mechanical.modal_to_system(mode_shapes, Z, normalization='mass')
+        assert np.allclose(M, Mr, atol=1e-8)
+        assert np.allclose(C, Cr, atol=1e-8)
+        assert np.allclose(K, Kr, atol=1e-8)
+
+    def test_no_singularity_warning(self, system, caplog):
+        '''A well-conditioned system should not trigger the singularity warning.'''
+        import logging
+        M, C, K = system
+        with caplog.at_level(logging.WARNING, logger='indar.ema.mechanical'):
+            mechanical.system_to_modal(M, C, K)
+        cond_records = [r for r in caplog.records if 'singular' in r.message.lower()]
+        assert len(cond_records) == 0

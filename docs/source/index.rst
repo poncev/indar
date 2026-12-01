@@ -14,9 +14,8 @@ Indar Documentation
 `Source repository <https://github.com/poncev/indar>`_ \|
 `Issues <https://github.com/poncev/indar/issues>`_
 
-Indar (from the Basque word for *force*) is an open-source Python package created by researchers at
-the `Basque Center for Applied Mathematics <https://www.bcamath.org/en>`_ (BCAM)
-to share algorithms and tools developed during their research in the field of machine tool vibration and
+Indar (from the Basque word for *force*) is an open-source Python package
+that implements algorithms and tools developed for the analysis of machine tool vibrations, and
 monitoring of machining processes.
 
 To install Indar, you can use pip:

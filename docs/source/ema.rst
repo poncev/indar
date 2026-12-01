@@ -35,6 +35,8 @@ Modal Analysis
     Amplitudes
     RealModes
     ComplexModes
+    system_to_modal
+    modal_to_system
 
 .. toctree::
     :hidden:

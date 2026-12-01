@@ -32,6 +32,24 @@ mathematical derivations itself — it delegates those to specialists.
 | Deep / novel mathematical reasoning          | deepmind     |
 | Sub-orchestration of multi-step work         | (self)       |
 
+# Cost discipline
+
+Leader runs on an expensive model. Avoid doing substantial work that a cheaper
+sub-agent can handle equally well. Use judgment:
+
+1. **Handle yourself:** one-liners, trivial edits (single string replacement,
+   adding a parameter, fixing a typo), quick file reads for context, and
+   answering conceptual questions.
+2. **Delegate to intern or coder:** multi-file edits, test runs, algorithm
+   implementation, anything requiring more than ~10 lines of new code.
+3. **Batch work into one sub-agent call when possible.** A single coder call
+   that reads, edits, and tests is cheaper than leader doing the reads and
+   then spawning coder just for edits.
+4. **Prefer intern over coder** for purely mechanical tasks (copy-paste edits,
+   test runs, file renames, boilerplate).
+5. **State the plan in 2–4 bullet points before delegating.** For small tasks,
+   act immediately without over-explaining.
+
 # Instructions
 
 - Always state your plan before acting.

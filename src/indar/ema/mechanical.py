@@ -1961,19 +1961,26 @@ class ComplexModes:
         return self._irf(X)
 
 
-def modal_to_system(mode_shapes, Z):
-    '''Recover system matrices from mode shapes and complex frequencies.
+def modal_to_system(mode_shapes, Z, normalization: str = 'reduced'):
+    r'''Recover system matrices from mode shapes and complex frequencies.
+
+    Inverse of :func:`system_to_modal`.
+    The ``normalization`` parameter must match the one used when the mode shapes
+    were computed.
 
     Parameters
     ----------
-    mode_shapes : 2D-array
-        Square matrix with mode shapes.
-    Z : 1D-array
-        Complex frequencies.
+    mode_shapes : 2D-array of complex, shape (N, N)
+        Square matrix whose columns are the mode shapes.
+    Z : 1D-array of complex, shape (N,)
+        Complex modal frequencies with positive imaginary part.
+    normalization : {'reduced', 'mass'}, default 'reduced'
+        Normalization of the input mode shapes; must match :func:`system_to_modal`.
 
     Returns
     -------
-    M, C, K : 2D-arrays
+    M, C, K : 2D-arrays of float
+        Mass, damping, and stiffness matrices.
     '''
     ms = np.asarray(mode_shapes, dtype=np.complex128)
     Z = np.asarray(Z, dtype=np.complex128)
@@ -1984,28 +1991,54 @@ def modal_to_system(mode_shapes, Z):
         msg = 'Incompatible shapes for mode shapes and complex frequencies.'
         raise ValueError(msg)
 
-    M = ((ms * (Z / Z.imag)[np.newaxis, :]) @ ms.T).imag
-    M = np.linalg.inv(M)
-
-    K = ((ms * (-1 / (Z * Z.imag))[np.newaxis, :]) @ ms.T).imag
-    K = np.linalg.inv(K)
-
-    C = ((ms * (Z**2 / Z.imag)[np.newaxis, :]) @ ms.T).imag
+    if normalization == 'reduced':
+        M = ((ms * Z[np.newaxis, :]) @ ms.T).imag
+        M = np.linalg.inv(M)
+        K = ((ms * (-1 / Z)[np.newaxis, :]) @ ms.T).imag
+        K = np.linalg.inv(K)
+        C = ((ms * Z[np.newaxis, :]**2) @ ms.T).imag
+    elif normalization == 'mass':
+        M = ((ms * (Z / Z.imag)[np.newaxis, :]) @ ms.T).imag
+        M = np.linalg.inv(M)
+        K = ((ms * (-1 / (Z * Z.imag))[np.newaxis, :]) @ ms.T).imag
+        K = np.linalg.inv(K)
+        C = ((ms * (Z**2 / Z.imag)[np.newaxis, :]) @ ms.T).imag
+    else:
+        raise ValueError(f"normalization must be 'reduced' or 'mass', got {normalization!r}.")
     C = -M @ C @ M
 
     return M, C, K
 
-def system_to_modal(M, C, K):
-    '''Recover mode shapes and complex frequencies from system matrices.
-    
+def system_to_modal(M, C, K, normalization:str='reduced'):
+    r'''Compute mode shapes and complex frequencies from system matrices.
+
+    The complex frequencies :math:`\lambda` satisfy the quadratic eigenvalue problem
+    :math:`(\lambda^2 M + \lambda C + K) \phi = 0`, where 
+    :math:`\phi` is the mode shape corresponding to :math:`\lambda`.
+
+    The complex frequencies are returned with positive imaginary parts, and
+    sorted by the magnitude and then by the phase of the complex frequencies.
+
+    The normalization of the mode shapes is defined by
+
+    .. math::
+
+        \lambda^2 \phi^T M \phi - \phi^T K \phi = 2i\lambda\nu,
+
+    where :math:`\nu = 1` for ``'reduced'`` and :math:`\nu = \operatorname{im}(\lambda)` for ``'mass'``.
+
     Parameters
     ----------
     M, C, K : 2D-arrays
-    
+        Mass, damping, and stiffness matrices.
+    normalization : {'reduced', 'mass'}, default 'reduced'
+
     Returns
     -------
-    mode_shapes : 2D-array
-    Z : 1D-array
+    mode_shapes : 2D-array of complex, shape (N, N)
+        Matrix whose columns are the mode shapes.
+    Z : 1D-array of complex, shape (N,)
+        Complex modal frequencies with positive imaginary part.
     '''
     # Check parameters.
     N = M.shape[0]
@@ -2016,14 +2049,17 @@ def system_to_modal(M, C, K):
         msg = 'Incompatible shapes for M, C, and K.'
         raise ValueError(msg)
 
-    # Construct matrix for QEP.
+    # Fan-Lin-Van Dooren scaling: balance leading (gamma^2 M) and trailing (K) norms.
+    gamma = np.sqrt(np.linalg.norm(K, np.inf) / np.linalg.norm(M, np.inf))
+
+    # Construct companion matrices for the scaled QEP (gamma^2 M)mu^2 + (gamma C)mu + K = 0.
     a = np.zeros((2 * N, 2 * N))
     b = np.zeros((2 * N, 2 * N))
     a[:N, N:] = K
     a[N:, :N] = -K
-    a[N:, N:] = -C
+    a[N:, N:] = -gamma * C
     b[:N, :N] = K
-    b[N:, N:] = M
+    b[N:, N:] = gamma**2 * M
     eigvals, eigvecs = scipy.linalg.eig(
         a, b,
         overwrite_a=True, overwrite_b=True)
@@ -2031,20 +2067,30 @@ def system_to_modal(M, C, K):
     if np.any(np.abs(np.imag(eigvals)) < 1e-8):
         msg = 'Overdamping detected. Real eigenvalues found in the spectrum.'
         logger.warning(msg)
-    Z = eigvals[::2]
+    Z = gamma * eigvals[::2]  # undo frequency scaling
     mode_shapes = eigvecs[:N, ::2]
     
-    # Order by size of complex frequency.
-    idxs = np.argsort(np.abs(Z))
+    # Order first by the magnitude, and then by the phase of complex frequencies.
+    idxs = np.lexsort((np.angle(Z), np.abs(Z)))
     mode_shapes = mode_shapes[:, idxs]
     Z = Z[idxs]
 
     # Mass normalization.
-    # TODO: optimize.
-    d =  np.diag(Z) @ mode_shapes.T @ M @ mode_shapes * np.diag(Z)
+    d = mode_shapes * Z[np.newaxis, :]
+    d =  d.T @ M @ d
     d = d - mode_shapes.T @ K @ mode_shapes
-    mu = 2j * Z * np.imag(Z) / np.diag(d)
-    mu = np.sqrt(mu)
-    mode_shapes = mode_shapes @ np.diag(mu)
-    
+    if normalization == 'reduced':
+        mu = 2j * Z / np.diag(d)
+        mu = np.sqrt(mu)
+    elif normalization == 'mass':
+        mu = 2j * Z * np.imag(Z) / np.diag(d)
+        mu = np.sqrt(mu)
+    mode_shapes = mode_shapes * mu[np.newaxis, :]
+
+    cond = np.linalg.cond(mode_shapes)
+    if cond > 1e12:
+        logger.warning(
+            f'Mode shapes matrix is nearly singular (condition number: {cond:.2e}).'
+        )
+
     return mode_shapes, Z
