@@ -6,7 +6,7 @@ import scipy
 from indar.ema import lti
 
 def test_lti_kernel_fit():
-    rng = np.random.default_rng()
+    rng = np.random.default_rng(42)
     N = 100
     n_rep = 8
 
@@ -21,8 +21,10 @@ def test_lti_kernel_fit():
         X, true_kernel[np.newaxis, :], mode='full', axes=1)[:, :N]
 
     # Fit LTI model to recover the kernel.
+    # atol/btol are residual tolerances; solution error ≈ κ(A)·atol.
     model = lti.LTIKernel(show=False, atol=1e-10, btol=1e-10)
     model.fit(X, y)
+    # model.info_['conda'] gives lsmr's κ(A) estimate; solution error ≈ κ·atol.
 
     # Check that the estimated kernel is close to the true kernel (up to a sign).
     assert np.allclose(model.kernel_, true_kernel, rtol=1e-5, atol=0.)
