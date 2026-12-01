@@ -41,7 +41,7 @@ jobs:
 
     environment:
       name: testpypi
-      url: https://test.pypi.org/p/bcam-indar
+      url: https://test.pypi.org/p/indar
 
     permissions:
       id-token: write  # IMPORTANT: mandatory for trusted publishing

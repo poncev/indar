@@ -179,7 +179,7 @@ class LTIKernel(BaseEstimator, RegressorMixin):
 
         >>> import numpy as np
         >>> from scipy.signal import fftconvolve
-        >>> from bcam.indar import ema
+        >>> from indar import ema
         >>> # Create random input data.
         >>> rng = np.random.default_rng(123)
         >>> n_reps = 5 # Number of repetitions (trials)

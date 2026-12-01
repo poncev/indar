@@ -9,8 +9,11 @@ the [Aeronautics Advanced Manufacturing Center](https://cfaa.eus/en/) (CFAA, spa
 To install it:
 
 ```bash
-pip install bcam-indar
+pip install indar
 ```
+
+Migration notice: the old package name `bcam-indar` is now legacy.
+Active development continues in this repository and on PyPI as `indar`.
 
 The Indar documentation can be found [here](https://indar.readthedocs.io/en/).
 

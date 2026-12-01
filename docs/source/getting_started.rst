@@ -30,7 +30,7 @@ For this example, we recommend to create an environment with the following depen
 - `matplotlib`
 - `scikit-learn`
 - `scipy`
-- `bcam-indar` (install with `pip install bcam-indar`)
+- `indar` (install with `pip install indar`)
 
 .. The next block of code creates a symbolic link to the data folder and sets the plot font size.
 .. plot::
@@ -105,13 +105,13 @@ The test is repeated four times with a sampling interval of
 :math:`\Delta t = 0.02`, and the number of time samples is 256.
 
 To follow the example along,
-download the data files `2-dof-system_rep*.csv` from `this link <https://github.com/CFAA-EHU/bcam-indar/tree/main/docs/source/_documents>`_ and
+download the data files `2-dof-system_rep*.csv` from `this link <https://github.com/poncev/indar/tree/main/docs/source/_documents>`_ and
 save them in a directory called `data`.
 Alternatively, execute the following command in your bash terminal:
 
 .. code-block:: bash
 
-    wget -nv -P data https://raw.githubusercontent.com/CFAA-EHU/bcam-indar/main/docs/source/_documents/2-dof-system_rep{0..3}.csv
+    wget -nv -P data https://raw.githubusercontent.com/poncev/indar/main/docs/source/_documents/2-dof-system_rep{0..3}.csv
 
 To load and inspect the data, execute the following code in your Python environment:
 
@@ -165,7 +165,7 @@ To load and inspect the data, execute the following code in your Python environm
 Impulse Response Function
 -------------------------
 
-We will not use the H1 estimator but the class :py:class:`bcam.indar.ema.LTIKernel`.
+We will not use the H1 estimator but the class :py:class:`indar.ema.LTIKernel`.
 The estimator used by this class is based on a time-domain model,
 which means that the estimation is not affected by leakage,
 so it can be used with any type of excitation and time-window without introducing bias in the estimation.
@@ -184,7 +184,7 @@ to automatically select the best parameters based on a scoring function.
     :include-source: True
 
     # Import libraries
-    from bcam.indar import ema
+    from indar import ema
     from sklearn.model_selection import GridSearchCV
 
     # Create model to estimate the IRF
@@ -250,7 +250,7 @@ Because the IRF of a mechanical system is an exponential sum,
 estimating modal frequencies can be recast as a rational approximation problem.
 Here we use the AAA algorithm for that step.
 
-We use :py:class:`bcam.indar.ema.StablePoles` to construct a stabilization diagram up to order 30
+We use :py:class:`indar.ema.StablePoles` to construct a stabilization diagram up to order 30
 (complex poles appear in conjugate pairs) and then summarize the resulting stable-pole clusters.
 
 .. plot::
@@ -337,7 +337,7 @@ Mode shapes
 -----------
 
 The next step is to estimate mode shapes.
-To do that, we first estimate IRF amplitudes with :py:class:`bcam.indar.ema.Amplitudes`.
+To do that, we first estimate IRF amplitudes with :py:class:`indar.ema.Amplitudes`.
 At this stage, we also impose additional physical constraints, such as Maxwell's reciprocity.
 
 Inspecting ``sr.poles_``, the first two poles match the mechanical poles identified in the stabilization diagram,
@@ -401,7 +401,7 @@ which contains noise and the mass-term of the accelerance.
     plt.show()
 
 To estimate mode shapes under proportional damping,
-we use :py:class:`bcam.indar.ema.RealModes`.
+we use :py:class:`indar.ema.RealModes`.
 It applies a global minimizer to match the amplitudes :math:`A^l_{ij}`
 estimated by :py:class:`Amplitudes` with the products :math:`\varphi_{il} \varphi_{jl}`.
 
@@ -425,7 +425,7 @@ estimated by :py:class:`Amplitudes` with the products :math:`\varphi_{il} \varph
 
 Because the poles are close, modal coupling can be significant.
 To refine the result, we drop the assumtion of proportional damping and
-estimate mode shapes with :py:class:`bcam.indar.ema.ComplexModes`.
+estimate mode shapes with :py:class:`indar.ema.ComplexModes`.
 
 .. plot::
     :context: close-figs

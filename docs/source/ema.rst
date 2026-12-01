@@ -1,10 +1,10 @@
-bcam.indar.ema
+indar.ema
 ==============
 
-.. automodule:: bcam.indar.ema
+.. automodule:: indar.ema
     :no-members:
 
-.. currentmodule:: bcam.indar.ema
+.. currentmodule:: indar.ema
 
 Linear Time-Invariant
 ---------------------
@@ -39,6 +39,6 @@ Modal Analysis
 .. toctree::
     :hidden:
 
-    generated/bcam.indar.ema.SuperResolution.n_poles_
-    generated/bcam.indar.ema.SuperResolution.exps_
-    generated/bcam.indar.ema.ComplexModes.modes_
+    generated/indar.ema.SuperResolution.n_poles_
+    generated/indar.ema.SuperResolution.exps_
+    generated/indar.ema.ComplexModes.modes_
