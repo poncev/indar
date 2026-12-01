@@ -9,13 +9,13 @@
 import re
 from pathlib import Path
 
-import bcam.indar
+import indar
 from sphinx.util import logging as sphinx_logging
 
 project = 'Indar'
-copyright = '2026, BCAM'
+copyright = '2026, Budapest University of Technology and Economics (BME)'
 
-version = bcam.indar.__version__
+version = indar.__version__
 release = version
 
 print(f"{project} (VERSION {version})")

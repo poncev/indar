@@ -11,7 +11,7 @@ from sklearn.base import BaseEstimator
 import matplotlib.pyplot as plt
 
 from .helpers import Poles, HCoeffs
-from bcam.indar import Rational, ExpSum
+from indar import Rational, ExpSum
 
 logger = logging.getLogger(__name__)
 
@@ -1200,7 +1200,7 @@ class StablePoles:
 
         >>> import numpy as np
         >>> import matplotlib.pyplot as plt
-        >>> from bcam.indar import ema
+        >>> from indar import ema
         >>> # Set the parameters of the exponential sum.
         >>> freqs = np.array([-0.8 + 1j*20.3, -1.3 + 1j*42.5])
         >>> amps = np.array([0.5+1j*0.8, 0.3-1j*0.1])

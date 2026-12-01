@@ -8,7 +8,7 @@ import scipy
 
 from . import derivatives
 from .helpers import Poles, HCoeffs
-from bcam.indar import Kernel, ExpSum
+from indar import Kernel, ExpSum
 
 
 logger = logging.getLogger(__name__)

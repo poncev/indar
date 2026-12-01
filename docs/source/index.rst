@@ -11,8 +11,8 @@ Indar Documentation
 **Date:** |today|
 
 **Links:**
-`Source repository <https://github.com/CFAA-EHU/bcam-indar>`_ \|
-`Issues <https://github.com/CFAA-EHU/bcam-indar/issues>`_
+`Source repository <https://github.com/poncev/indar>`_ \|
+`Issues <https://github.com/poncev/indar/issues>`_
 
 Indar (from the Basque word for *force*) is an open-source Python package created by researchers at
 the `Basque Center for Applied Mathematics <https://www.bcamath.org/en>`_ (BCAM)
@@ -23,7 +23,7 @@ To install Indar, you can use pip:
 
 .. code-block:: bash
 
-   pip install bcam-indar
+   pip install indar
 
 As usual, we recommend installing Indar in a virtual environment using tools such as
 `Mamba <https://mamba.readthedocs.io/en/latest/index.html>`_.

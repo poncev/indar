@@ -3,10 +3,9 @@ This is ...
 '''
 
 import numpy as np
-import scipy
 import matplotlib.pyplot as plt
 
-from bcam.indar.ema import mechanical
+from indar.ema import mechanical
 
 
 # ==========================
