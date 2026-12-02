@@ -1689,12 +1689,19 @@ class ComplexModes:
     Here, :math:`N` is the number of time samples,
     :math:`s_l = e^{\lambda_l\,dt}` are the poles of the structure, and
     the exponent :math:`\nu` depends on the type of IRF (accelerance (2), velocity (1), or displacement (0)).
+
     The inequality constraints are to be understood as positive-definite matrices.
 
     The optimization is performed by a local search with the minimizer :func:`scipy.optimize.minimize`
     using the method `trust-constr`.
     To speed up computations, the exact jacobian and hessian are passed, and
     the functions are optimized to avoid redundant computations.
+
+    References
+    ----------
+    .. [1] Ponce-Vanegas, F. (2026). "On complex mode shapes and their
+       identification." *Journal of Physics: Conference Series*, 3190(1), 012009.
+       https://doi.org/10.1088/1742-6596/3190/1/012009
     '''
 
     def __init__(

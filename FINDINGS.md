@@ -93,11 +93,19 @@ The user has decided: **reduced normalization is the default; mass normalization
 ### T4 — `SuperResolution` `damping > 0` path never exercised (masks B1)
 - **File:** `src/indar/ema/tests/test_pole_fitting.py`
 
-### T5 — No test asserts normalization of `randomSystem` output
-
 ---
 
 ## Improvements / future work
+
+### DOC1 — Add a leakage example to the documentation
+- A notebook or plot-directive example showing the effect of spectral leakage and how `LTIKernel`/`H1` corrects for it.
+
+### DOC2 — Add a Publications page to the documentation
+- List all contributing papers grouped by topic (EMA, DDE, …).
+- Add a note asking users to cite the paper(s) relevant to their usage.
+
+### F1 — Implement pLSCF (poly-reference Least Squares Complex Frequency)
+- Standard industry pole estimator; would complement VF and AAA.
 
 ---
 
