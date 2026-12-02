@@ -95,3 +95,33 @@ def test_lti_alpha_regularization():
     err_reg = np.linalg.norm(reg.kernel_ - true_kernel) / np.sqrt(N)
     assert err_reg < err_no_reg
     assert err_reg < err0
+
+
+def test_lti_precondition():
+    # Pulse inputs: short support → circulant approximation accurate → preconditioner effective.
+    # At maxiter=60 (cold start), precondition=True converges; precondition=False does not.
+    N, n_rep = 200, 2
+    X = np.zeros((n_rep, N))
+    X[0, 5:12] = 1.
+    X[1, :5] = 1.
+    true_kernel = (
+        np.exp(-0.01 * np.arange(N))
+        * np.cos(2 * np.pi * 0.1 * np.arange(N))
+    )
+    y = scipy.signal.fftconvolve(X, true_kernel[np.newaxis, :], mode='full', axes=1)[:, :N]
+
+    kw = dict(maxiter=60, atol=1e-6, btol=1e-6)
+    no_pre = lti.LTIKernel(precondition=False, warm_start=False, **kw).fit(X, y)
+    pre    = lti.LTIKernel(precondition=True, warm_start=False, **kw).fit(X, y)
+    pre_ws = lti.LTIKernel(precondition=True, warm_start=True, **kw).fit(X, y)
+
+    err_no_pre = np.linalg.norm(no_pre.kernel_ - true_kernel)
+    err_pre    = np.linalg.norm(pre.kernel_    - true_kernel)
+    err_pre_ws = np.linalg.norm(pre_ws.kernel_ - true_kernel)
+
+    # Preconditioner converges 5× more accurately than no preconditioner.
+    assert err_pre < err_no_pre / 5
+    # Preconditioned solution is close to the true kernel.
+    assert err_pre < 1e-3
+    # Combined precondition + warm_start also gives a small error.
+    assert err_pre_ws < 1e-3
