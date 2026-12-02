@@ -179,19 +179,13 @@ class LTIKernel(BaseEstimator, RegressorMixin):
 
     warm_start : bool, default=False
         If ``True``, the :func:`H1` estimate is used as the initial guess for LSMR.
-        H1 is the exact solution under circular convolution; LSMR then corrects
-        for boundary effects (leakage). Beneficial when the kernel support is short
-        relative to ``N``; may hurt for slowly decaying kernels where circular
-        convolution error is large.
+        Beneficial when leakage is expected to be small, otherwise,
+        it may not provide any advantage and could even slow down convergence.
 
     precondition : bool, default=False
         If ``True``, a DFT-diagonal right preconditioner is applied to the operator
         before solving with LSMR. The preconditioner assumes the circulant
-        approximation is accurate, which holds only when the input power spectrum
-        is nearly flat (white noise, many repetitions). For colored inputs or
-        hammer impacts, boundary effects (leakage) are amplified and convergence
-        may degrade. Prefer ``warm_start=True``, which provides similar benefits
-        without this fragility.
+        approximation is accurate, and it may be beneficial for transient impacts.
 
     Attributes
     ----------
@@ -220,6 +214,9 @@ class LTIKernel(BaseEstimator, RegressorMixin):
     Notes
     -----
     This class is a sklearn `predictor <https://scikit-learn.org/stable/developers/develop.html>`_.
+
+    The parameters `warm_start` and `precondition` assume circular convolution, and they are experimental.
+    By default set to ``False`` as they could hurt the performance.
 
     Examples
     --------
