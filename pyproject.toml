@@ -2,13 +2,10 @@
 requires = ["hatchling >= 1.27.0", "hatch-requirements-txt"]
 build-backend = "hatchling.build"
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/bcam"]
-
 [project]
-name = "bcam-indar"
+name = "indar"
 authors = [
-    { name = "Felipe Ponce-Vanegas", email = "fponce@bcamath.org"},
+    { name = "Felipe Ponce-Vanegas" },
 ]
 description = "Resources for the analysis of vibrations."
 keywords = [
@@ -28,8 +25,14 @@ readme = "README.md"
 license = "MIT AND (Apache-2.0 OR BSD-2-Clause)"
 license-files = ["LICEN[CS]E*"]
 
+[project.urls]
+Repository = "https://github.com/poncev/indar"
+
 [tool.hatch.version]
-path = "src/bcam/indar/__init__.py"
+path = "src/indar/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/indar"]
 
 [tool.hatch.metadata.hooks.requirements_txt]
 files = ["requirements/requirements.in"]
@@ -37,6 +40,3 @@ files = ["requirements/requirements.in"]
 [tool.hatch.metadata.hooks.requirements_txt.optional-dependencies]
 test = ["requirements/requirements-test.in"]
 docs = ["requirements/requirements-docs.in"]
-
-[project.urls]
-Repository = "https://github.com/CFAA-EHU/bcam-indar"

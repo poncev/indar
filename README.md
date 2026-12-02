@@ -1,17 +1,34 @@
-## Indar
+# Indar
 
-Indar is an open-source Python package that provides algorithms and methods developed at
-the [Basque Center for Applied Mathematics](https://www.bcamath.org/en) (BCAM)
-for analyzing vibrations and assessing the stability of manufacturing operations in the aeronautics sector.
-This research is carried out in collaboration with
-the [Aeronautics Advanced Manufacturing Center](https://cfaa.eus/en/) (CFAA, spanish acronym).
+Indar (from the Basque word for *force*) is an open-source Python package for analyzing vibrations for manufacturing operations.
 
-To install it:
+At the moment it provides:
+
+- **`indar.ema`** — tools for Experimental Modal Analysis (EMA): IRF estimation, pole fitting, stabilization diagrams, and mode shape recovery.
+- **`indar.dde`** — tools for eigenvalue problems of Delay Differential Equations (DDEs) with a single delay.
+
+## Installation
 
 ```bash
-pip install bcam-indar
+pip install indar
 ```
 
-The Indar documentation can be found [here](https://indar.readthedocs.io/en/).
+We recommend installing inside a virtual environment (e.g. with [Mamba](https://mamba.readthedocs.io)).
 
-Contributions, feedback, and support are welcome.
+## Documentation
+
+Full documentation and a worked example are available at [indar.readthedocs.io](https://indar.readthedocs.io/en/).
+
+## Contributing
+
+Contributions, feedback, and bug reports are welcome — please open an issue in [GitHub](https://github.com/poncev/indar).
+
+## Funding
+
+This project has been supported by several research grants over time.
+See [THANKS.md](THANKS.md) for the full list.
+
+## Migration notice
+
+The old package name `bcam-indar` is now legacy; see [old repository](https://github.com/CFAA-EHU/bcam-indar).
+Active development continues here as `indar`.

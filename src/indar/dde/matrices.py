@@ -1,5 +1,12 @@
 '''
 Finite dimensional approximations of Differential Delay Equations (DDEs)
+
+References
+----------
+.. [1] Irastorza-Zabalegi, M. & Ponce-Vanegas, F. (2026). "The Tustin Method
+   for approximating eigenvalues of delay systems."
+   *Journal of Computational and Applied Mathematics*, 472, 116772.
+   https://doi.org/10.1016/j.cam.2025.116772
 '''
 
 # ==== Imports ====

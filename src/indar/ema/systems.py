@@ -120,42 +120,6 @@ def _validate_dims(M, C, K, check_symmetry=True):
     
     return M, C, K
 
-class Spring:
-
-    def __init__(self, M, C, K, force=None):
-        '''Simulate a linear vibrating system.
-
-        Set up an object representing a linear system
-        to be used in JiTCODE.
-        '''
-        self.M, self.C, self.K = _validate_dims(M, C, K)
-        self.force = np.zeros(self.M.shape[0]) if force is None else np.array(force, ndmin=1)
-        if len(self.force) != self.M.shape[0]:
-            msg = f'Expected a force with {self.M.shape[0]}-DoF,\
-                got {len(self.force)} instead.'
-            raise ValueError(msg)
-
-        Minv = np.linalg.inv(self.M)
-        self._A = Minv @ C
-        self._B = Minv @ K
-        self._force = Minv @ self.force
-
-    def __iter__(self):
-        y = jitcode.y
-        dofs = self.M.shape[0]
-        q = [y(i) for i in range(dofs)]
-        p = [y(i + dofs) for i in range(dofs)]
-        for i in range(dofs):
-            yield p[i]
-        for i in range(dofs):
-            tmp = -sum(self._B[i, j] * q[j] for j in range(dofs))
-            tmp += -sum(self._A[i, j] * p[j] for j in range(dofs))
-            tmp += self._force[i]
-            yield tmp
-
-    def __len__(self):
-        return 2 * self.M.shape[0]
-
 
 def randomSystem(
     masses, dampings, roots,
@@ -182,7 +146,7 @@ def randomSystem(
     mechanical : dict
         Dictionary containing mass, damping, and stiffness matrices.
     modal : dict
-        Dictionary containing mode shapes (mass normalized) and roots.
+        Dictionary containing mode shapes (reduced normalized) and roots.
     '''
     m = np.asarray(masses)
     zeta = np.asarray(dampings)
@@ -217,8 +181,8 @@ def randomSystem(
     normal_modes = modes_ @ Uk
 
     if damping_type == 'prop':
-        mode_shapes = normal_modes
         Z = freqs*(-zeta + 1j*np.sqrt(1-zeta**2))
+        mode_shapes = normal_modes / np.sqrt(np.imag(Z))[np.newaxis, :]
     else:
         A = normal_modes.T @ C @ normal_modes
         B = np.diag(freqs**2)

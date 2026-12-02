@@ -2,8 +2,8 @@ import pytest
 
 import numpy as np
 
-from bcam.indar.ema import pole_fitting
-from bcam.indar import Rational, ExpSum
+from indar.ema import pole_fitting
+from indar import Rational, ExpSum
 
 
 # ============================

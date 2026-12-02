@@ -102,6 +102,43 @@ class _Dloss(scipy.sparse.linalg.LinearOperator):
 
         return v.T
 
+class _PrecondDloss(scipy.sparse.linalg.LinearOperator):
+    r'''
+    DFT-diagonal right preconditioner wrapping :class:`_Dloss`.
+
+    Under the circulant approximation, :math:`A^T A \approx F^* \Lambda F`,
+    where :math:`\Lambda_\omega = \sum_r |\hat{x}^{(r)}(\omega)|^2` is the
+    summed power spectrum of the inputs. The preconditioner
+    :math:`P_\omega = 1/\sqrt{\Lambda_\omega + \varepsilon}` makes the
+    preconditioned operator :math:`AP` approximately well-conditioned.
+
+    Parameters
+    ----------
+    x : 2d array-like of shape (n_repetitions, n_samples)
+        Input data.
+    '''
+
+    def __init__(self, x, beta=0., mode='g', epsilon=1e-10):
+        self.A = _Dloss(x, beta, mode)
+
+        X_fr = np.fft.rfft(x, axis=-1)
+        power = np.sum(np.abs(X_fr)**2, axis=0)
+        self.weights = 1./np.sqrt(power + epsilon)
+        self.N = x.shape[-1]
+
+        super().__init__(shape=self.A.shape, dtype=x.dtype)
+
+    def _P(self, h):
+        return np.fft.irfft(
+            np.fft.rfft(h, axis=0) * self.weights[:, np.newaxis],
+            n=self.N, axis=0)
+
+    def _matmat(self, h):
+        return self.A._matmat(self._P(h))
+
+    def _rmatmat(self, v):
+        return self._P(self.A._rmatmat(v))
+
 class LTIKernel(BaseEstimator, RegressorMixin):
     r'''
     Fit a Linear Time-Invariant (LTI) kernel.
@@ -140,6 +177,16 @@ class LTIKernel(BaseEstimator, RegressorMixin):
     maxiter, conlim, show : int, float, bool
         See :func:`scipy.sparse.linalg.lsmr` for details.
 
+    warm_start : bool, default=False
+        If ``True``, the :func:`H1` estimate is used as the initial guess for LSMR.
+        Beneficial when leakage is expected to be small, otherwise,
+        it may not provide any advantage and could even slow down convergence.
+
+    precondition : bool, default=False
+        If ``True``, a DFT-diagonal right preconditioner is applied to the operator
+        before solving with LSMR. The preconditioner assumes the circulant
+        approximation is accurate, and it may be beneficial for transient impacts.
+
     Attributes
     ----------
     kernel_ : np.ndarray of shape (n_samples,)
@@ -168,6 +215,9 @@ class LTIKernel(BaseEstimator, RegressorMixin):
     -----
     This class is a sklearn `predictor <https://scikit-learn.org/stable/developers/develop.html>`_.
 
+    The parameters `warm_start` and `precondition` assume circular convolution, and they are experimental.
+    By default set to ``False`` as they could hurt the performance.
+
     Examples
     --------
     We create synthetic data from a known kernel and fit the LTI model to check if the kernel is correctly estimated.
@@ -179,7 +229,7 @@ class LTIKernel(BaseEstimator, RegressorMixin):
 
         >>> import numpy as np
         >>> from scipy.signal import fftconvolve
-        >>> from bcam.indar import ema
+        >>> from indar import ema
         >>> # Create random input data.
         >>> rng = np.random.default_rng(123)
         >>> n_reps = 5 # Number of repetitions (trials)
@@ -218,9 +268,11 @@ class LTIKernel(BaseEstimator, RegressorMixin):
         mode:str='g',
         atol:float=1e-6,
         btol:float=1e-6,
-        maxiter:int=None,
+        maxiter:int|None=None,
         conlim:float=1e8,
         show:bool=False,
+        warm_start:bool=False,
+        precondition:bool=False,
     ):
         self.alpha = alpha
         self.beta = beta
@@ -231,6 +283,8 @@ class LTIKernel(BaseEstimator, RegressorMixin):
         self.conlim = conlim
         self.show = show
         self.dt = dt
+        self.warm_start = warm_start
+        self.precondition = precondition
 
     def fit(self, X: ArrayLike, y: ArrayLike) -> LTIKernel:
         '''
@@ -267,7 +321,10 @@ class LTIKernel(BaseEstimator, RegressorMixin):
             )
 
         # Set up minimization problem.
-        lhs = _Dloss(X, beta=self.beta, mode=self.mode)
+        if self.precondition:
+            lhs = _PrecondDloss(X, beta=self.beta, mode=self.mode)
+        else:
+            lhs = _Dloss(X, beta=self.beta, mode=self.mode)
         rhs = y.flatten()
         if self.beta > 0.:
             _, N = X.shape
@@ -277,16 +334,31 @@ class LTIKernel(BaseEstimator, RegressorMixin):
                 pad = N-2
             rhs = np.concatenate((rhs, np.zeros(pad)), axis=0)
 
-        r = scipy.sparse.linalg.lsqr(
+        # H1 is the exact solution under circular convolution; use as x0 to
+        # reduce LSMR iterations (which then only correct boundary effects).
+        x0 = np.fft.irfft(H1(X, y), n=X.shape[-1]) if self.warm_start else None
+        if self.precondition and x0 is not None:
+            # Transform x0 to the preconditioned space: h_tilde = P^{-1} h.
+            x0 = np.fft.irfft(
+                np.fft.rfft(x0) / lhs.weights,
+                n=X.shape[-1])
+
+        r = scipy.sparse.linalg.lsmr(
             lhs, rhs,
             damp=self.alpha,
             atol=self.atol,
             btol=self.btol,
-            iter_lim=self.maxiter,
+            maxiter=self.maxiter,
             conlim=self.conlim,
             show=self.show,
+            x0=x0,
         )
-        self.kernel_ = r[0]/self.dt
+        if self.precondition:
+            # Recover h = P h_tilde from the preconditioned solution.
+            kernel = lhs._P(r[0][:, np.newaxis])[:, 0]
+        else:
+            kernel = r[0]
+        self.kernel_ = kernel/self.dt
         self.info_ = {
             'istop': r[1],
             'itn': r[2],
@@ -306,12 +378,12 @@ class LTIKernel(BaseEstimator, RegressorMixin):
         Parameters
         ----------
 
-        X : array-like of shape (n_repetitions, n_time_samples)
+        X : array-like of shape (n_time_samples,) or (n_repetitions, n_time_samples)
             Input data.
 
         Returns
         -------
-        y_pred : np.ndarray of shape (n_repetitions, n_time_samples)
+        y_pred : np.ndarray of shape (n_time_samples,) or (n_repetitions, n_time_samples)
             Predicted response data.
         '''
         # Check if fitted.
@@ -320,13 +392,14 @@ class LTIKernel(BaseEstimator, RegressorMixin):
 
         # Validate inputs.
         X = np.asarray(X)
-        if X.ndim != 2:
-            raise ValueError("Input X must be a 2D array.")
-        if X.shape[0] > self.kernel_.shape[0]:
+        if X.ndim > 2:
+            raise ValueError("Input X must be a 1 or 2D array.")
+        if X.shape[-1] > self.kernel_.shape[0]:
             raise ValueError("Input X is longer than the fitted kernel.")
 
+        kernel = self.kernel_[np.newaxis, :] if X.ndim == 2 else self.kernel_
         return self.dt*scipy.signal.fftconvolve(
-            X, self.kernel_[np.newaxis, :], mode='full', axes=1)[:, :X.shape[1]]
+            X, kernel, mode='full', axes=-1)[..., :X.shape[-1]]
 
     def score(self, X: ArrayLike, y: ArrayLike) -> float:
         '''
