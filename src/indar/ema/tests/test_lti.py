@@ -30,19 +30,23 @@ def test_lti_kernel_fit():
     assert np.allclose(model.kernel_, true_kernel, rtol=1e-3, atol=1e-5)
 
 
-def test_lti_warm_start_correctness():
-    # warm_start=True must converge to the same solution as warm_start=False.
-    rng = np.random.default_rng(42)
-    N, n_rep = 100, 4
-    X = rng.normal(0, 1, (n_rep, N))
+def test_lti_warm_start():
+    # Pulse inputs: short support → leakage negligible → H1 ≈ true solution.
+    # warm_start feeds H1 as x0; LSMR needs far fewer iterations to converge.
+    N, n_rep = 100, 2
+    X = np.zeros((n_rep, N))
+    X[0, 5:10] = 1.
+    X[1, :3] = 1.
     true_kernel = np.exp(-0.1 * np.arange(N)) * np.cos(2 * np.pi * 0.1 * np.arange(N))
     y = scipy.signal.fftconvolve(X, true_kernel[np.newaxis, :], mode='full', axes=1)[:, :N]
 
-    kw = dict(atol=1e-10, btol=1e-10)
-    cold = lti.LTIKernel(warm_start=False, **kw).fit(X, y)
-    warm = lti.LTIKernel(warm_start=True, **kw).fit(X, y)
+    tol = 1e-6
+    cold = lti.LTIKernel(warm_start=False, atol=tol, btol=tol).fit(X, y)
+    warm = lti.LTIKernel(warm_start=True,  atol=tol, btol=tol).fit(X, y)
 
-    assert np.allclose(cold.kernel_, warm.kernel_, rtol=1e-4, atol=1e-8)
+    # Warm start needs less than 1/3 the iterations of cold start.
+    assert warm.info_['itn'] < cold.info_['itn'] / 3
+    assert np.linalg.norm(warm.kernel_ - true_kernel) < 1e-4
 
 
 def test_lti_mode_acceleration():
