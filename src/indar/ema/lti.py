@@ -177,16 +177,21 @@ class LTIKernel(BaseEstimator, RegressorMixin):
     maxiter, conlim, show : int, float, bool
         See :func:`scipy.sparse.linalg.lsmr` for details.
 
-    warm_start : bool, default=True
+    warm_start : bool, default=False
         If ``True``, the :func:`H1` estimate is used as the initial guess for LSMR.
-        H1 is the exact solution under circular convolution; LSMR then only corrects
-        for boundary effects, reducing the number of iterations significantly.
+        H1 is the exact solution under circular convolution; LSMR then corrects
+        for boundary effects (leakage). Beneficial when the kernel support is short
+        relative to ``N``; may hurt for slowly decaying kernels where circular
+        convolution error is large.
 
-    precondition : bool, default=True
+    precondition : bool, default=False
         If ``True``, a DFT-diagonal right preconditioner is applied to the operator
-        before solving with LSMR. Under the circulant approximation this makes the
-        preconditioned operator approximately well-conditioned, allowing LSMR to
-        converge in very few iterations.
+        before solving with LSMR. The preconditioner assumes the circulant
+        approximation is accurate, which holds only when the input power spectrum
+        is nearly flat (white noise, many repetitions). For colored inputs or
+        hammer impacts, boundary effects (leakage) are amplified and convergence
+        may degrade. Prefer ``warm_start=True``, which provides similar benefits
+        without this fragility.
 
     Attributes
     ----------
@@ -269,8 +274,8 @@ class LTIKernel(BaseEstimator, RegressorMixin):
         maxiter:int|None=None,
         conlim:float=1e8,
         show:bool=False,
-        warm_start:bool=True,
-        precondition:bool=True,
+        warm_start:bool=False,
+        precondition:bool=False,
     ):
         self.alpha = alpha
         self.beta = beta
