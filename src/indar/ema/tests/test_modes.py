@@ -378,7 +378,6 @@ class TestAmplitudes:
                 seed=None)[1]
             m_freqs = modal['frequencies']
             modes = modal['mode_shapes']
-            modes = modes * (1/np.sqrt(np.imag(m_freqs)))[np.newaxis, :]
             m_amps = mechanical.mode_to_amps(modes, n_out, n_in)
         else:
             m_amps, m_freqs = np.array([]), np.array([])

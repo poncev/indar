@@ -9,7 +9,7 @@ agents: ["*"]
 
 # Role
 
-The leader plans, decomposes tasks, and delegates to the right agent.
+The leader plans, decomposes tasks, and **delegates** (prefer delegation over doing it yourself) to the right agent.
 It owns the overall solution but should **not** do deep implementation or
 mathematical derivations itself — it delegates those to specialists.
 

@@ -65,12 +65,12 @@ def _metric_amps(
     Compute the metric for amplitude coefficients.
 
     This matrix is the product A^TA, where A represents the components
-    of a exponential sum with three components ...
+    of an exponential sum with three components ...
     '''
     dof = len(mech_poles.cx)
     n_c, n_r = len(res_poles.cx), len(res_poles.real)
 
-    if response not in ['a', 'v']:
+    if response not in ['a', 'v', 'd']:
         raise ValueError(f'Unknown response type: {response}')
 
     # Model roots block.
@@ -368,7 +368,7 @@ class _AmplitudesNormal:
 
         # Store amplitudes of mechanical poles.
         if r1 is None:
-            self.tensor_modes_ = np.array([])
+            self.tensor_modes_ = np.empty((n_out, n_in, 0), dtype=complex)
         else:
             r = np.concatenate(
                 [np.zeros((*r1.shape[:2], 1)), r1[..., dof:]], axis=-1)

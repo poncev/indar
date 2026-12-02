@@ -146,7 +146,7 @@ def randomSystem(
     mechanical : dict
         Dictionary containing mass, damping, and stiffness matrices.
     modal : dict
-        Dictionary containing mode shapes (mass normalized) and roots.
+        Dictionary containing mode shapes (reduced normalized) and roots.
     '''
     m = np.asarray(masses)
     zeta = np.asarray(dampings)
@@ -181,8 +181,8 @@ def randomSystem(
     normal_modes = modes_ @ Uk
 
     if damping_type == 'prop':
-        mode_shapes = normal_modes
         Z = freqs*(-zeta + 1j*np.sqrt(1-zeta**2))
+        mode_shapes = normal_modes / np.sqrt(np.imag(Z))[np.newaxis, :]
     else:
         A = normal_modes.T @ C @ normal_modes
         B = np.diag(freqs**2)
